@@ -1,792 +1,721 @@
-// =====================================================
-// TGPCET ERP
-// MULTI-CONDITION AI QUERY ROUTE
-// =====================================================
-
 const express = require("express");
+const router = express.Router();
 
-const router =
-    express.Router();
-
-const Student =
-    require("../models/Student");
-
-const {
-    understandQuery
-} =
-    require("../services/aiService");
+const Student = require("../models/Student");
 
 
-// =====================================================
-// ESCAPE REGEX
-// =====================================================
+// ======================================================
+// HELPER: CALCULATE ATTENDANCE
+// ======================================================
 
-function escapeRegex(value) {
+function getAttendancePercentage(student) {
 
-    return String(value)
-        .replace(
-            /[.*+?^${}()|[\]\\]/g,
-            "\\$&"
-        );
+    const present = Number(student.present || 0);
+    const absent = Number(student.absent || 0);
 
-}
+    const total = present + absent;
 
-
-// =====================================================
-// CALCULATE ATTENDANCE
-// =====================================================
-
-function calculateAttendance(
-    student
-) {
-
-    const present =
-        Number(
-            student.present || 0
-        );
-
-    const absent =
-        Number(
-            student.absent || 0
-        );
-
-    const total =
-        present + absent;
-
-
-    if (total <= 0) {
-
+    if (total === 0) {
         return 0;
-
     }
 
-
-    return (
-        present /
-        total *
-        100
-    );
-
+    return (present / total) * 100;
 }
 
 
-// =====================================================
-// BUILD MONGODB FILTER
-// =====================================================
-
-function buildMongoFilter(
-    filters
-) {
-
-    const mongoFilter = {};
-
-    // -----------------------------------------------------
-    // GENDER
-    // -----------------------------------------------------
-
-    if (
-        filters.gender === "FEMALE"
-    ) {
-
-        mongoFilter.gender = {
-            $regex:
-                /^female$/i
-        };
-
-    }
-
-    else if (
-        filters.gender === "MALE"
-    ) {
-
-        mongoFilter.gender = {
-            $regex:
-                /^male$/i
-        };
-
-    }
-
-
-    // -----------------------------------------------------
-    // DEPARTMENT
-    // -----------------------------------------------------
-
-    if (
-        filters.department
-    ) {
-
-        mongoFilter.department = {
-
-            $regex:
-                new RegExp(
-                    `^${escapeRegex(
-                        filters.department
-                    )}$`,
-                    "i"
-                )
-
-        };
-
-    }
-
-
-    // -----------------------------------------------------
-    // GRADE
-    // -----------------------------------------------------
-
-    if (
-        filters.grade &&
-        filters.grade !== "UNKNOWN"
-    ) {
-
-        mongoFilter.grade = {
-
-            $regex:
-                new RegExp(
-                    `^${escapeRegex(
-                        filters.grade
-                    )}$`,
-                    "i"
-                )
-
-        };
-
-    }
-
-
-    // -----------------------------------------------------
-    // RRN
-    // -----------------------------------------------------
-
-    if (
-        filters.rrn
-    ) {
-
-        mongoFilter.rrnNo =
-            filters.rrn
-                .trim()
-                .toUpperCase();
-
-    }
-
-
-    // -----------------------------------------------------
-    // EXAM ELIGIBILITY
-    // -----------------------------------------------------
-
-    if (
-        filters.eligibleForExam ===
-        "ELIGIBLE"
-    ) {
-
-        mongoFilter.eligibleForExam = {
-
-            $regex:
-                /^eligible$/i
-
-        };
-
-    }
-
-    else if (
-        filters.eligibleForExam ===
-        "NOT_ELIGIBLE"
-    ) {
-
-        mongoFilter.eligibleForExam = {
-
-            $regex:
-                /^not eligible$/i
-
-        };
-
-    }
-
-
-    // -----------------------------------------------------
-    // CGPA
-    // -----------------------------------------------------
-
-    if (
-        Number(filters.cgpa) > 0
-    ) {
-
-        const cgpa =
-            Number(
-                filters.cgpa
-            );
-
-
-        switch (
-            filters.cgpaOperator
-        ) {
-
-            case "GREATER_THAN":
-
-                mongoFilter.cgpa = {
-                    $gt: cgpa
-                };
-
-                break;
-
-
-            case "GREATER_THAN_OR_EQUAL":
-
-                mongoFilter.cgpa = {
-                    $gte: cgpa
-                };
-
-                break;
-
-
-            case "LESS_THAN":
-
-                mongoFilter.cgpa = {
-                    $lt: cgpa
-                };
-
-                break;
-
-
-            case "LESS_THAN_OR_EQUAL":
-
-                mongoFilter.cgpa = {
-                    $lte: cgpa
-                };
-
-                break;
-
-
-            case "EQUAL":
-
-                mongoFilter.cgpa =
-                    cgpa;
-
-                break;
-
-        }
-
-    }
-
-
-    return mongoFilter;
-
-}
-
-
-// =====================================================
-// GET FILTERED STUDENTS
-// =====================================================
-
-async function getFilteredStudents(
-    filters
-) {
-
-    const mongoFilter =
-        buildMongoFilter(
-            filters
-        );
-
-
-    console.log(
-        "MongoDB Filter:",
-        JSON.stringify(
-            mongoFilter,
-            null,
-            2
-        )
-    );
-
-
-    let students =
-        await Student.find(
-            mongoFilter
-        )
-        .select("-__v")
-        .sort({
-            fullName: 1
-        });
-
-
-    // -----------------------------------------------------
-    // ATTENDANCE FILTER
-    // -----------------------------------------------------
-
-    if (
-        filters.attendanceCondition ===
-            "BELOW_75" ||
-        filters.attendanceCondition ===
-            "ABOVE_OR_EQUAL_75"
-    ) {
-
-        students =
-            students.filter(
-                student => {
-
-                    const attendance =
-                        calculateAttendance(
-                            student
-                        );
-
-
-                    if (
-                        filters.attendanceCondition ===
-                        "BELOW_75"
-                    ) {
-
-                        return (
-                            attendance < 75
-                        );
-
-                    }
-
-
-                    return (
-                        attendance >= 75
-                    );
-
-                }
-            );
-
-    }
-
-
-    return students;
-
-}
-
-
-// =====================================================
-// FORMAT STUDENT
-// =====================================================
-
-function formatStudent(
-    student
-) {
+// ======================================================
+// HELPER: FORMAT STUDENT
+// ======================================================
+
+function formatStudent(student) {
+
+    const fullName =
+        student.fullName ||
+        [
+            student.firstName,
+            student.middleName,
+            student.lastName
+        ]
+            .filter(Boolean)
+            .join(" ");
 
     const attendance =
-        calculateAttendance(
-            student
+        Number(
+            getAttendancePercentage(student).toFixed(2)
         );
 
+    const examEligibility =
+        student.eligibleForExam || "-";
+
+    return {
+        id: student._id,
+
+        name: fullName,
+
+        fullName,
+
+        rrn: student.rrnNo,
+
+        rrnNo: student.rrnNo,
+
+        gender: student.gender,
+
+        department: student.department,
+
+        cgpa: Number(student.cgpa || 0),
+
+        grade: student.grade || "-",
+
+        present: Number(student.present || 0),
+
+        absent: Number(student.absent || 0),
+
+        attendance,
+
+        examEligibility,
+
+        eligibleForExam: examEligibility
+    };
+}
+
+
+// ======================================================
+// QUERY PROCESSOR
+// ======================================================
+
+async function processQuery(userQuery) {
+
+    const query = userQuery
+        .toLowerCase()
+        .trim();
+
+    console.log("----------------------------------------");
+    console.log("ERP QUERY:");
+    console.log(userQuery);
+    console.log("----------------------------------------");
+
+
+    // ==================================================
+    // GET ALL STUDENTS
+    // ==================================================
+
+    const students = await Student.find({}).lean();
+
+
+    // ==================================================
+    // SHOW ALL STUDENT DATA
+    // ==================================================
+
+    if (
+        [
+            "show all data",
+            "show all student data",
+            "show all students",
+            "show students",
+            "list all students",
+            "display all students",
+            "all students"
+        ].includes(query)
+    ) {
+
+        const formattedResults = students
+            .sort((first, second) =>
+                String(first.rrnNo || "").localeCompare(
+                    String(second.rrnNo || "")
+                )
+            )
+            .map(formatStudent);
+
+        return {
+            success: true,
+
+            intent: "ALL_STUDENTS",
+
+            type: "students",
+
+            query: userQuery,
+
+            filters: ["All Students"],
+
+            count: formattedResults.length,
+
+            students: formattedResults,
+
+            message:
+                `${formattedResults.length} student(s) found.`
+        };
+    }
+
+
+    // ==================================================
+    // HOW MANY STUDENTS?
+    // ==================================================
+
+    if (
+        query.includes("how many students") ||
+        query.includes("total students") ||
+        query.includes("student count")
+    ) {
+
+        return {
+            success: true,
+
+            intent: "STUDENT_COUNT",
+
+            type: "count",
+
+            count: students.length,
+
+            message:
+                `There are ${students.length} students.`
+        };
+    }
+
+
+    // ==================================================
+    // HOW MANY FEMALE STUDENTS?
+    // ==================================================
+
+    if (
+        query.includes("how many female") ||
+        query.includes("female student count")
+    ) {
+
+        const femaleStudents =
+            students.filter(student =>
+                String(student.gender || "")
+                    .toLowerCase()
+                    .includes("female")
+            );
+
+        return {
+            success: true,
+
+            intent: "FEMALE_COUNT",
+
+            type: "count",
+
+            count: femaleStudents.length,
+
+            message:
+                `There are ${femaleStudents.length} female students.`
+        };
+    }
+
+
+    // ==================================================
+    // HOW MANY MALE STUDENTS?
+    // ==================================================
+
+    if (
+        query.includes("how many male") ||
+        query.includes("male student count")
+    ) {
+
+        const maleStudents =
+            students.filter(student =>
+                String(student.gender || "")
+                    .toLowerCase()
+                    .includes("male") &&
+                !String(student.gender || "")
+                    .toLowerCase()
+                    .includes("female")
+            );
+
+        return {
+            success: true,
+
+            intent: "MALE_COUNT",
+
+            type: "count",
+
+            count: maleStudents.length,
+
+            message:
+                `There are ${maleStudents.length} male students.`
+        };
+    }
+
+
+    // ==================================================
+    // BUILD FILTERS
+    // ==================================================
+
+    let results = [...students];
+
+    let filtersApplied = [];
+
+
+    // ==================================================
+    // FEMALE FILTER
+    // ==================================================
+
+    if (
+        query.includes("female") ||
+        query.includes("girls") ||
+        query.includes("girl")
+    ) {
+
+        results = results.filter(student => {
+
+            const gender =
+                String(student.gender || "")
+                    .toLowerCase()
+                    .trim();
+
+            return gender === "female";
+        });
+
+        filtersApplied.push("Female");
+    }
+
+
+    // ==================================================
+    // MALE FILTER
+    // ==================================================
+
+    if (
+        query.includes("male") &&
+        !query.includes("female")
+    ) {
+
+        results = results.filter(student => {
+
+            const gender =
+                String(student.gender || "")
+                    .toLowerCase()
+                    .trim();
+
+            return gender === "male";
+        });
+
+        filtersApplied.push("Male");
+    }
+
+
+    // ==================================================
+    // IT / INFORMATION TECHNOLOGY
+    // ==================================================
+
+    if (
+        query.includes("it students") ||
+        query.includes("it student") ||
+        query.includes("information technology") ||
+        query.includes("information tech")
+    ) {
+
+        results = results.filter(student => {
+
+            const department =
+                String(student.department || "")
+                    .toLowerCase()
+                    .trim();
+
+            return (
+                department.includes("information technology") ||
+                department === "it" ||
+                department.includes("information tech")
+            );
+        });
+
+        filtersApplied.push("Information Technology");
+    }
+
+
+    // ==================================================
+    // CGPA ABOVE 8
+    // ==================================================
+
+    if (
+        query.includes("cgpa above 8") ||
+        query.includes("cgpa greater than 8") ||
+        query.includes("cgpa greater 8") ||
+        query.includes("cgpa > 8") ||
+        query.includes("cgpa more than 8")
+    ) {
+
+        results = results.filter(student =>
+            Number(student.cgpa || 0) > 8
+        );
+
+        filtersApplied.push("CGPA > 8");
+    }
+
+
+    // ==================================================
+    // CGPA ABOVE 7
+    // ==================================================
+
+    else if (
+        query.includes("cgpa above 7") ||
+        query.includes("cgpa greater than 7") ||
+        query.includes("cgpa > 7")
+    ) {
+
+        results = results.filter(student =>
+            Number(student.cgpa || 0) > 7
+        );
+
+        filtersApplied.push("CGPA > 7");
+    }
+
+
+    // ==================================================
+    // CGPA ABOVE 6
+    // ==================================================
+
+    else if (
+        query.includes("cgpa above 6") ||
+        query.includes("cgpa greater than 6") ||
+        query.includes("cgpa > 6")
+    ) {
+
+        results = results.filter(student =>
+            Number(student.cgpa || 0) > 6
+        );
+
+        filtersApplied.push("CGPA > 6");
+    }
+
+
+    // ==================================================
+    // CGPA BELOW 8
+    // ==================================================
+
+    if (
+        query.includes("cgpa below 8") ||
+        query.includes("cgpa less than 8") ||
+        query.includes("cgpa < 8")
+    ) {
+
+        results = results.filter(student =>
+            Number(student.cgpa || 0) < 8
+        );
+
+        filtersApplied.push("CGPA < 8");
+    }
+
+
+    // ==================================================
+    // ATTENDANCE BELOW 75%
+    // ==================================================
+
+    if (
+        query.includes("attendance below 75") ||
+        query.includes("attendance less than 75") ||
+        query.includes("attendance under 75") ||
+        query.includes("attendance < 75") ||
+        query.includes("below 75% attendance")
+    ) {
+
+        results = results.filter(student =>
+            getAttendancePercentage(student) < 75
+        );
+
+        filtersApplied.push("Attendance < 75%");
+    }
+
+
+    // ==================================================
+    // ATTENDANCE ABOVE 75%
+    // ==================================================
+
+    if (
+        query.includes("attendance above 75") ||
+        query.includes("attendance greater than 75") ||
+        query.includes("attendance over 75") ||
+        query.includes("attendance > 75") ||
+        query.includes("above 75% attendance")
+    ) {
+
+        results = results.filter(student =>
+            getAttendancePercentage(student) > 75
+        );
+
+        filtersApplied.push("Attendance > 75%");
+    }
+
+
+    // ==================================================
+    // EXAM ELIGIBLE
+    // ==================================================
+
+    if (
+        query.includes("exam eligible") ||
+        query.includes("exam eligible students") ||
+        query.includes("eligible for exam") ||
+        query.includes("eligible students")
+    ) {
+
+        results = results.filter(student => {
+
+            const value =
+                String(student.eligibleForExam || "")
+                    .toLowerCase()
+                    .trim();
+
+            return (
+                value === "yes" ||
+                value === "eligible" ||
+                value === "true"
+            );
+        });
+
+        filtersApplied.push("Exam Eligible");
+    }
+
+
+    // ==================================================
+    // EXAM NOT ELIGIBLE
+    // ==================================================
+
+    if (
+        query.includes("not eligible") ||
+        query.includes("exam not eligible")
+    ) {
+
+        results = results.filter(student => {
+
+            const value =
+                String(student.eligibleForExam || "")
+                    .toLowerCase()
+                    .trim();
+
+            return (
+                value === "no" ||
+                value === "not eligible" ||
+                value === "false"
+            );
+        });
+
+        filtersApplied.push("Exam Not Eligible");
+    }
+
+
+    // ==================================================
+    // GRADE P
+    // ==================================================
+
+    if (
+        query.includes("grade p") ||
+        query.includes("passing grade")
+    ) {
+
+        results = results.filter(student => {
+
+            return String(student.grade || "")
+                .toLowerCase()
+                .trim() === "p";
+        });
+
+        filtersApplied.push("Grade P");
+    }
+
+
+    // ==================================================
+    // GRADE F
+    // ==================================================
+
+    if (
+        query.includes("grade f") ||
+        query.includes("failing grade")
+    ) {
+
+        results = results.filter(student => {
+
+            return String(student.grade || "")
+                .toLowerCase()
+                .trim() === "f";
+        });
+
+        filtersApplied.push("Grade F");
+    }
+
+
+    // ==================================================
+    // SIMPLE FEMALE QUERY
+    // ==================================================
+
+    if (
+        query === "show female students" ||
+        query === "show all female students"
+    ) {
+
+        results = students.filter(student =>
+            String(student.gender || "")
+                .toLowerCase()
+                .trim() === "female"
+        );
+
+        filtersApplied = ["Female"];
+    }
+
+
+    // ==================================================
+    // SIMPLE MALE QUERY
+    // ==================================================
+
+    if (
+        query === "show male students" ||
+        query === "show all male students"
+    ) {
+
+        results = students.filter(student =>
+            String(student.gender || "")
+                .toLowerCase()
+                .trim() === "male"
+        );
+
+        filtersApplied = ["Male"];
+    }
+
+
+    // ==================================================
+    // SIMPLE IT QUERY
+    // ==================================================
+
+    if (
+        query === "show it students" ||
+        query === "show all it students"
+    ) {
+
+        results = students.filter(student => {
+
+            const department =
+                String(student.department || "")
+                    .toLowerCase()
+                    .trim();
+
+            return (
+                department.includes("information technology") ||
+                department === "it"
+            );
+        });
+
+        filtersApplied = ["Information Technology"];
+    }
+
+
+    // ==================================================
+    // NO FILTER DETECTED
+    // ==================================================
+
+    if (filtersApplied.length === 0) {
+
+        return {
+            success: false,
+
+            intent: "UNKNOWN",
+
+            query: userQuery,
+
+            message:
+                "I could not understand this ERP query. Please ask about student information, departments, gender, CGPA, attendance, grades or exam eligibility."
+        };
+    }
+
+
+    // ==================================================
+    // FORMAT RESULTS
+    // ==================================================
+
+    const formattedResults =
+        results.map(formatStudent);
+
+
+    // ==================================================
+    // RETURN RESULT
+    // ==================================================
 
     return {
 
-        fullName:
-            student.fullName,
+        success: true,
 
-        firstName:
-            student.firstName,
+        intent: "STUDENT_FILTER",
 
-        middleName:
-            student.middleName,
+        type: "students",
 
-        lastName:
-            student.lastName,
+        query: userQuery,
 
-        rrn:
-            student.rrnNo,
+        filters: filtersApplied,
 
-        rrnNo:
-            student.rrnNo,
+        count: formattedResults.length,
 
-        fatherFirstName:
-            student.fatherFirstName,
+        students: formattedResults,
 
-        motherFirstName:
-            student.motherFirstName,
-
-        nationality:
-            student.nationality,
-
-        gender:
-            student.gender,
-
-        department:
-            student.department,
-
-        present:
-            student.present,
-
-        absent:
-            student.absent,
-
-        attendance:
-            Number(
-                attendance.toFixed(2)
-            ),
-
-        cgpa:
-            student.cgpa,
-
-        grade:
-            student.grade,
-
-        eligibleForExam:
-            student.eligibleForExam
-
+        message:
+            formattedResults.length === 0
+                ? "No students matched the requested conditions."
+                : `${formattedResults.length} student(s) matched your query.`
     };
-
 }
 
 
-// =====================================================
+// ======================================================
 // POST /api/query
-// =====================================================
+// ======================================================
 
-router.post(
-    "/",
-    async (
-        req,
-        res
-    ) => {
+router.post("/", async (req, res) => {
 
-        try {
+    try {
 
-            const userQuery =
-                req.body.query;
+        const userQuery = req.body.query;
 
 
-            // =================================================
-            // VALIDATION
-            // =================================================
+        // ==============================================
+        // CHECK QUERY
+        // ==============================================
 
-            if (
-                !userQuery ||
-                !userQuery.trim()
-            ) {
+        if (
+            !userQuery ||
+            typeof userQuery !== "string"
+        ) {
 
-                return res.status(400).json({
+            return res.status(400).json({
 
-                    success:
-                        false,
-
-                    message:
-                        "Please enter a query."
-
-                });
-
-            }
-
-
-            console.log(
-                "===================================="
-            );
-
-            console.log(
-                "User Query:",
-                userQuery
-            );
-
-
-            // =================================================
-            // AI UNDERSTANDING
-            // =================================================
-
-            const aiResult =
-                await understandQuery(
-                    userQuery
-                );
-
-
-            console.log(
-                "AI Filters:",
-                aiResult
-            );
-
-
-            // =================================================
-            // STUDENT COUNT
-            // =================================================
-
-            if (
-                aiResult.intent ===
-                "STUDENT_COUNT"
-            ) {
-
-                const count =
-                    await Student.countDocuments();
-
-
-                return res.json({
-
-                    success:
-                        true,
-
-                    intent:
-                        "STUDENT_COUNT",
-
-                    count:
-                        count,
-
-                    query:
-                        userQuery
-
-                });
-
-            }
-
-
-            // =================================================
-            // STUDENT BY RRN
-            // =================================================
-
-            if (
-                aiResult.intent ===
-                "STUDENT_BY_RRN"
-            ) {
-
-                if (
-                    !aiResult.rrn
-                ) {
-
-                    return res.json({
-
-                        success:
-                            false,
-
-                        intent:
-                            "STUDENT_BY_RRN",
-
-                        message:
-                            "Please provide a valid RRN."
-
-                    });
-
-                }
-
-
-                const student =
-                    await Student.findOne({
-
-                        rrnNo:
-                            aiResult.rrn
-
-                    })
-                    .select("-__v");
-
-
-                if (!student) {
-
-                    return res.json({
-
-                        success:
-                            false,
-
-                        intent:
-                            "STUDENT_BY_RRN",
-
-                        message:
-                            `No student found with RRN ${aiResult.rrn}.`
-
-                    });
-
-                }
-
-
-                return res.json({
-
-                    success:
-                        true,
-
-                    intent:
-                        "STUDENT_BY_RRN",
-
-                    rrn:
-                        aiResult.rrn,
-
-                    count:
-                        1,
-
-                    students: [
-
-                        formatStudent(
-                            student
-                        )
-
-                    ],
-
-                    student:
-                        formatStudent(
-                            student
-                        ),
-
-                    query:
-                        userQuery
-
-                });
-
-            }
-
-
-            // =================================================
-            // MULTI-CONDITION STUDENT SEARCH
-            // =================================================
-
-            if (
-                aiResult.intent ===
-                "STUDENT_SEARCH"
-            ) {
-
-                const students =
-                    await getFilteredStudents(
-                        aiResult
-                    );
-
-
-                const formattedStudents =
-                    students.map(
-                        formatStudent
-                    );
-
-
-                // ------------------------------------------------
-                // AVERAGE CGPA
-                // ------------------------------------------------
-
-                let averageCGPA =
-                    0;
-
-
-                if (
-                    formattedStudents.length
-                ) {
-
-                    const totalCGPA =
-                        formattedStudents.reduce(
-                            (
-                                sum,
-                                student
-                            ) =>
-                                sum +
-                                Number(
-                                    student.cgpa ||
-                                    0
-                                ),
-                            0
-                        );
-
-
-                    averageCGPA =
-                        Number(
-                            (
-                                totalCGPA /
-                                formattedStudents.length
-                            ).toFixed(2)
-                        );
-
-                }
-
-
-                // ------------------------------------------------
-                // RESPONSE
-                // ------------------------------------------------
-
-                return res.json({
-
-                    success:
-                        true,
-
-                    intent:
-                        "STUDENT_SEARCH",
-
-                    query:
-                        userQuery,
-
-                    filters: {
-
-                        rrn:
-                            aiResult.rrn,
-
-                        gender:
-                            aiResult.gender,
-
-                        department:
-                            aiResult.department,
-
-                        grade:
-                            aiResult.grade,
-
-                        cgpaOperator:
-                            aiResult.cgpaOperator,
-
-                        cgpa:
-                            aiResult.cgpa,
-
-                        eligibleForExam:
-                            aiResult.eligibleForExam,
-
-                        attendanceCondition:
-                            aiResult.attendanceCondition
-
-                    },
-
-                    count:
-                        formattedStudents.length,
-
-                    averageCGPA:
-                        averageCGPA,
-
-                    students:
-                        formattedStudents
-
-                });
-
-            }
-
-
-            // =================================================
-            // UNKNOWN
-            // =================================================
-
-            return res.json({
-
-                success:
-                    false,
-
-                intent:
-                    "UNKNOWN",
-
-                query:
-                    userQuery,
+                success: false,
 
                 message:
-                    "I could not understand this ERP query. Please ask about student information, departments, gender, CGPA, attendance, grades or exam eligibility."
-
+                    "Please provide a query."
             });
-
         }
 
-        catch (error) {
 
-            console.error(
-                "ERP Query Error:",
-                error
-            );
+        // ==============================================
+        // PROCESS QUERY
+        // ==============================================
+
+        const result =
+            await processQuery(userQuery);
 
 
-            return res.status(500).json({
+        // ==============================================
+        // SEND RESPONSE
+        // ==============================================
 
-                success:
-                    false,
-
-                message:
-                    "Server error while processing the ERP query.",
-
-                error:
-                    error.message
-
-            });
-
-        }
+        return res.json(result);
 
     }
-);
+
+    catch (error) {
+
+        console.error(
+            "QUERY ERROR:",
+            error
+        );
+
+        return res.status(500).json({
+
+            success: false,
+
+            message:
+                "Server error while processing ERP query.",
+
+            error:
+                error.message
+        });
+    }
+});
 
 
-// =====================================================
-// EXPORT
-// =====================================================
-
-module.exports =
-    router;
+module.exports = router;

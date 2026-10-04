@@ -93,7 +93,6 @@ async function handleLogin(event) {
         localStorage.removeItem("erpgenUser");
         localStorage.removeItem("erpgenRole");
         localStorage.removeItem("erpgenLoggedIn");
-        localStorage.removeItem("erpgenStudentRRN");
 
         // --------------------------------------------
         // Save JWT token
@@ -129,18 +128,6 @@ async function handleLogin(event) {
         );
 
         // --------------------------------------------
-        // Save student RRN
-        // --------------------------------------------
-        // This is important for the Student Dashboard.
-
-        if (data.user.role === "student" && data.user.rrn) {
-            localStorage.setItem(
-                "erpgenStudentRRN",
-                data.user.rrn ||data.user.rrnNo || ""
-            );
-        }
-
-        // --------------------------------------------
         // Success message
         // --------------------------------------------
 
@@ -162,10 +149,6 @@ async function handleLogin(event) {
             } else if (data.user.role === "faculty") {
 
                 window.location.href = "faculty-dashboard.html";
-
-            } else if (data.user.role === "student") {
-
-                window.location.href = "student-dashboard.html";
 
             } else {
 
@@ -249,7 +232,6 @@ function logoutAndStayOnLogin() {
     localStorage.removeItem("erpgenUser");
     localStorage.removeItem("erpgenRole");
     localStorage.removeItem("erpgenLoggedIn");
-    localStorage.removeItem("erpgenStudentRRN");
 
     window.location.href = "index.html";
 }

@@ -1,9 +1,9 @@
 const jwt = require("jsonwebtoken");
 
 
-// ============================================
+// ======================================================
 // VERIFY JWT TOKEN
-// ============================================
+// ======================================================
 
 function verifyToken(req, res, next) {
 
@@ -12,28 +12,22 @@ function verifyToken(req, res, next) {
         // Get Authorization header
         const authHeader = req.headers.authorization;
 
+        console.log("Authorization header:", authHeader);
 
-        // Check whether token exists
+
+        // Check header exists
         if (!authHeader) {
 
             return res.status(401).json({
                 success: false,
-                message: "Access denied. Authentication token required."
+                message: "Authentication token required."
             });
 
         }
 
 
-        // Expected format:
-        // Bearer TOKEN
-
-        const parts = authHeader.split(" ");
-
-
-        if (
-            parts.length !== 2 ||
-            parts[0] !== "Bearer"
-        ) {
+        // Check Bearer format
+        if (!authHeader.startsWith("Bearer ")) {
 
             return res.status(401).json({
                 success: false,
@@ -43,18 +37,35 @@ function verifyToken(req, res, next) {
         }
 
 
-        const token = parts[1];
+        // Extract token
+        const token =
+            authHeader.substring(7).trim();
 
 
-        // Verify JWT
-        const decoded = jwt.verify(
-            token,
-            process.env.JWT_SECRET
-        );
+        // Check token exists
+        if (!token) {
+
+            return res.status(401).json({
+                success: false,
+                message: "Authentication token required."
+            });
+
+        }
 
 
-        // Store user information in request
+        // Verify token
+        const decoded =
+            jwt.verify(
+                token,
+                process.env.JWT_SECRET
+            );
+
+
+        // Save decoded user
         req.user = decoded;
+
+
+        console.log("Authenticated user:", decoded);
 
 
         // Continue
@@ -65,14 +76,18 @@ function verifyToken(req, res, next) {
     catch (error) {
 
         console.error(
-            "JWT verification failed:",
+            "JWT verification error:",
             error.message
         );
 
 
         return res.status(401).json({
+
             success: false,
-            message: "Invalid or expired authentication token."
+
+            message:
+                "Invalid or expired authentication token."
+
         });
 
     }
@@ -80,29 +95,52 @@ function verifyToken(req, res, next) {
 }
 
 
-// ============================================
+// ======================================================
 // ROLE AUTHORIZATION
-// ============================================
+// ======================================================
 
 function requireRole(...allowedRoles) {
 
-    return (req, res, next) => {
+    return function (req, res, next) {
 
+        // User should already be authenticated
         if (!req.user) {
 
             return res.status(401).json({
+
                 success: false,
-                message: "Authentication required."
+
+                message:
+                    "Authentication required."
+
             });
 
         }
 
 
-        if (!allowedRoles.includes(req.user.role)) {
+        // Get user role
+        const userRole =
+            String(req.user.role || "")
+                .toLowerCase()
+                .trim();
+
+
+        console.log(
+            "User role:",
+            userRole
+        );
+
+
+        // Check role
+        if (!allowedRoles.includes(userRole)) {
 
             return res.status(403).json({
+
                 success: false,
-                message: "You do not have permission to access this resource."
+
+                message:
+                    "You do not have permission to access this resource."
+
             });
 
         }

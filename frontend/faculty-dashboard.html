@@ -22,6 +22,7 @@
 
 <body>
 
+
     <!-- ==========================================
          SIDEBAR
     =========================================== -->
@@ -88,6 +89,17 @@
                 <span>Exam Eligibility</span>
             </button>
 
+
+            <!-- AI BUTTON -->
+
+            <button
+                class="nav-item"
+                data-section="aiSection"
+            >
+                🤖
+                <span>AI Assistant</span>
+            </button>
+
         </nav>
 
 
@@ -105,6 +117,7 @@
     </aside>
 
 
+
     <!-- ==========================================
          MAIN CONTENT
     =========================================== -->
@@ -112,7 +125,9 @@
     <main class="main-content">
 
 
-        <!-- HEADER -->
+        <!-- ==========================================
+             HEADER
+        =========================================== -->
 
         <header class="top-header">
 
@@ -150,6 +165,7 @@
         </header>
 
 
+
         <!-- ==========================================
              OVERVIEW
         =========================================== -->
@@ -170,6 +186,7 @@
                     </p>
 
                 </div>
+
 
                 <button
                     id="refreshBtn"
@@ -315,6 +332,7 @@
         </section>
 
 
+
         <!-- ==========================================
              STUDENTS
         =========================================== -->
@@ -445,6 +463,7 @@
 
                     </div>
 
+
                     <button
                         id="downloadExcelBtn"
                         class="export-button"
@@ -508,6 +527,7 @@
             </div>
 
         </section>
+
 
 
         <!-- ==========================================
@@ -583,6 +603,7 @@
             </div>
 
         </section>
+
 
 
         <!-- ==========================================
@@ -667,6 +688,7 @@
         </section>
 
 
+
         <!-- ==========================================
              ELIGIBILITY
         =========================================== -->
@@ -701,7 +723,9 @@
 
                     <div>
 
-                        <span>Eligible Students</span>
+                        <span>
+                            Eligible Students
+                        </span>
 
                         <strong id="eligibleBox">
                             -
@@ -720,7 +744,9 @@
 
                     <div>
 
-                        <span>Not Eligible Students</span>
+                        <span>
+                            Not Eligible Students
+                        </span>
 
                         <strong id="notEligibleBox">
                             -
@@ -735,8 +761,211 @@
         </section>
 
 
+
         <!-- ==========================================
-             MESSAGE
+             AI ASSISTANT
+        =========================================== -->
+
+        <section
+            id="aiSection"
+            class="dashboard-section"
+        >
+
+            <div class="section-heading">
+
+                <div>
+
+                    <h2>🤖 AI ERP Assistant</h2>
+
+                    <p>
+                        Ask questions about students using natural language.
+                    </p>
+
+                </div>
+
+            </div>
+
+
+            <!-- AI QUERY BOX -->
+
+            <div class="ai-query-section">
+
+                <form id="queryForm">
+
+                    <div class="ai-input-row">
+
+                        <input
+                            type="text"
+                            id="queryInput"
+                            name="query"
+                            placeholder="Example: Show female IT students with CGPA above 8 and attendance below 75%"
+                            autocomplete="off"
+                        >
+
+
+                        <button
+                            type="submit"
+                            id="queryButton"
+                            class="ai-button"
+                        >
+                            🤖 Ask AI
+                        </button>
+
+                    </div>
+
+                </form>
+
+
+                <!-- AI MESSAGE -->
+
+                <div
+                    id="queryMessage"
+                    class="query-message"
+                ></div>
+
+            </div>
+
+
+
+            <!-- ==========================================
+                 AI QUICK QUERIES
+            =========================================== -->
+
+            <div class="quick-query-section">
+
+                <h3>Quick Queries</h3>
+
+                <div class="quick-query-buttons">
+
+                    <button
+                        type="button"
+                        class="quick-query"
+                        data-query="Show all female students"
+                    >
+                        👩 Show Female Students
+                    </button>
+
+
+                    <button
+                        type="button"
+                        class="quick-query"
+                        data-query="Show male students"
+                    >
+                        👨 Show Male Students
+                    </button>
+
+
+                    <button
+                        type="button"
+                        class="quick-query"
+                        data-query="Show IT students"
+                    >
+                        💻 Show IT Students
+                    </button>
+
+
+                    <button
+                        type="button"
+                        class="quick-query"
+                        data-query="Show students with CGPA above 8"
+                    >
+                        📈 CGPA Above 8
+                    </button>
+
+
+                    <button
+                        type="button"
+                        class="quick-query"
+                        data-query="Show students with attendance below 75%"
+                    >
+                        📅 Attendance Below 75%
+                    </button>
+
+
+                    <button
+                        type="button"
+                        class="quick-query"
+                        data-query="Show female IT students with CGPA above 8"
+                    >
+                        👩‍💻 Female IT + CGPA > 8
+                    </button>
+
+
+                    <button
+                        type="button"
+                        class="quick-query"
+                        data-query="Show female IT students with CGPA above 8 and attendance below 75%"
+                    >
+                        🔎 Female IT + CGPA + Attendance
+                    </button>
+
+
+                    <button
+                        type="button"
+                        class="quick-query"
+                        data-query="How many students are there?"
+                    >
+                        🔢 Total Students
+                    </button>
+
+
+                    <button
+                        type="button"
+                        class="quick-query"
+                        data-query="How many female students are there?"
+                    >
+                        👩 Female Count
+                    </button>
+
+
+                    <button
+                        type="button"
+                        class="quick-query"
+                        data-query="Show exam eligible students"
+                    >
+                        ✅ Exam Eligible
+                    </button>
+
+                </div>
+
+            </div>
+
+
+
+            <!-- ==========================================
+                 AI RESULTS
+            =========================================== -->
+
+            <div
+                id="queryResults"
+                class="query-results"
+            >
+
+                <div class="query-placeholder">
+
+                    <div class="query-placeholder-icon">
+                        🤖
+                    </div>
+
+                    <h3>
+                        Ask the AI Assistant
+                    </h3>
+
+                    <p>
+                        Enter an ERP query above to view
+                        student information.
+                    </p>
+
+                </div>
+
+            </div>
+
+        </section>
+
+
+
+        <!-- ==========================================
+             DASHBOARD MESSAGE
         =========================================== -->
 
         <div
@@ -748,8 +977,82 @@
     </main>
 
 
-   <script src="auth.js"></script>
-<script src="faculty-dashboard.js"></script>
+
+    <!-- ==========================================
+         JAVASCRIPT
+    =========================================== -->
+
+    <script src="auth.js"></script>
+
+    <script src="faculty-dashboard.js"></script>
+
+
+    <!-- ==========================================
+         QUICK QUERY BUTTONS
+    =========================================== -->
+
+    <script>
+
+        document.addEventListener(
+            "DOMContentLoaded",
+            function () {
+
+                const quickButtons =
+                    document.querySelectorAll(
+                        ".quick-query"
+                    );
+
+
+                const queryInput =
+                    document.getElementById(
+                        "queryInput"
+                    );
+
+
+                quickButtons.forEach(
+                    function (button) {
+
+                        button.addEventListener(
+                            "click",
+                            function () {
+
+                                const query =
+                                    button.getAttribute(
+                                        "data-query"
+                                    );
+
+
+                                if (queryInput) {
+
+                                    queryInput.value =
+                                        query;
+
+                                }
+
+
+                                const form =
+                                    document.getElementById(
+                                        "queryForm"
+                                    );
+
+
+                                if (form) {
+
+                                    form.requestSubmit();
+
+                                }
+
+                            }
+                        );
+
+                    }
+                );
+
+            }
+        );
+
+    </script>
+
 
 </body>
 

@@ -37,11 +37,7 @@ document.addEventListener("DOMContentLoaded", async function () {
 
     if (loggedIn !== "true" || role !== "admin") {
 
-        if (role === "student") {
-            window.location.href = "student-dashboard.html";
-        }
-
-        else if (role === "faculty") {
+        if (role === "faculty") {
             window.location.href = "faculty-dashboard.html";
         }
 
@@ -135,7 +131,6 @@ function clearLoginData() {
     localStorage.removeItem("erpgenUser");
     localStorage.removeItem("erpgenRole");
     localStorage.removeItem("erpgenLoggedIn");
-    localStorage.removeItem("erpgenStudentRRN");
 }
 
 
@@ -982,7 +977,10 @@ function createStudentTableResult(
 
                     <td>
                         ${escapeHTML(
-                            student.fullName || "-"
+                            student.fullName ||
+                            student.name ||
+                            student.studentName ||
+                            "-"
                         )}
                     </td>
 
@@ -1022,7 +1020,9 @@ function createStudentTableResult(
 
                     <td>
                         ${escapeHTML(
-                            student.eligibleForExam || "-"
+                            student.examEligibility ||
+                            student.eligibleForExam ||
+                            "-"
                         )}
                     </td>
 
@@ -1778,7 +1778,10 @@ function createDynamicQueryTable(students) {
 
                     <td>
                         ${escapeHTML(
-                            student.fullName || "-"
+                            student.fullName ||
+                            student.name ||
+                            student.studentName ||
+                            "-"
                         )}
                     </td>
 
@@ -1807,8 +1810,27 @@ function createDynamicQueryTable(students) {
                     </td>
 
                     <td>
+                        ${
+                            student.attendance !== undefined
+                                ? `${Number(student.attendance).toFixed(1)}%`
+                                : `${calculateAttendance(
+                                    Number(student.present || 0),
+                                    Number(student.absent || 0)
+                                )}%`
+                        }
+                    </td>
+
+                    <td>
                         ${escapeHTML(
                             student.grade || "-"
+                        )}
+                    </td>
+
+                    <td>
+                        ${escapeHTML(
+                            student.examEligibility ||
+                            student.eligibleForExam ||
+                            "-"
                         )}
                     </td>
 
@@ -1832,7 +1854,9 @@ function createDynamicQueryTable(students) {
                         <th>Gender</th>
                         <th>Department</th>
                         <th>CGPA</th>
+                        <th>Attendance</th>
                         <th>Grade</th>
+                        <th>Exam Eligibility</th>
                     </tr>
 
                 </thead>

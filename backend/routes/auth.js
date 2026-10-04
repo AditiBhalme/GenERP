@@ -123,8 +123,7 @@ router.post("/login", async (req, res) => {
             {
                 userId: user._id.toString(),
                 username: user.username,
-                role: user.role,
-                rrn: user.rrn || ""
+                role: user.role
             },
 
             process.env.JWT_SECRET,
@@ -156,8 +155,6 @@ router.post("/login", async (req, res) => {
                 username: user.username,
 
                 role: user.role,
-
-                rrn: user.rrn || "",
 
                 fullName:
                     user.fullName || ""

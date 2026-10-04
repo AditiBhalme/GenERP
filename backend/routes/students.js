@@ -11,11 +11,13 @@ const Student = require("../models/Student");
 router.get("/", async (req, res) => {
     try {
 
-        // Student users are not allowed to get all records
-        if (req.user.role === "student") {
+        if (
+            req.user.role !== "admin" &&
+            req.user.role !== "faculty"
+        ) {
             return res.status(403).json({
                 success: false,
-                message: "Students are not allowed to access all student records."
+                message: "Only admin and faculty can access student records."
             });
         }
 
@@ -43,10 +45,7 @@ router.get("/", async (req, res) => {
 
 // ======================================================
 // GET STUDENT BY RRN
-//
-// ADMIN   → Can access any student
-// FACULTY → Can access any student
-// STUDENT → Can access ONLY own RRN
+// Admin and Faculty only
 // ======================================================
 
 router.get("/rrn/:rrn", async (req, res) => {
@@ -58,134 +57,30 @@ router.get("/rrn/:rrn", async (req, res) => {
             .trim()
             .toUpperCase();
 
-        // Logged-in user information from JWT
-        const loggedInUser = req.user;
-
-
-        // ------------------------------------------------
-        // Check authentication
-        // ------------------------------------------------
-
-        if (!loggedInUser) {
-
-            return res.status(401).json({
+        if (
+            req.user.role !== "admin" &&
+            req.user.role !== "faculty"
+        ) {
+            return res.status(403).json({
                 success: false,
-                message: "Authentication required."
+                message: "Only admin and faculty can access student records."
             });
         }
 
+        const student = await Student.findOne({
+            rrnNo: requestedRRN
+        });
 
-        // =================================================
-        // ADMIN
-        // =================================================
-
-        if (loggedInUser.role === "admin") {
-
-            const student = await Student.findOne({
-                rrnNo: requestedRRN
-            });
-
-            if (!student) {
-
-                return res.status(404).json({
-                    success: false,
-                    message: "Student not found."
-                });
-            }
-
-            return res.json({
-                success: true,
-                student
+        if (!student) {
+            return res.status(404).json({
+                success: false,
+                message: "Student not found."
             });
         }
 
-
-        // =================================================
-        // FACULTY
-        // =================================================
-
-        if (loggedInUser.role === "faculty") {
-
-            const student = await Student.findOne({
-                rrnNo: requestedRRN
-            });
-
-            if (!student) {
-
-                return res.status(404).json({
-                    success: false,
-                    message: "Student not found."
-                });
-            }
-
-            return res.json({
-                success: true,
-                student
-            });
-        }
-
-
-        // =================================================
-        // STUDENT
-        // =================================================
-
-        if (loggedInUser.role === "student") {
-
-            // Get student's own RRN from JWT
-            const ownRRN = (loggedInUser.rrn || "")
-                .trim()
-                .toUpperCase();
-
-
-            // Student account has no RRN
-            if (!ownRRN) {
-
-                return res.status(403).json({
-                    success: false,
-                    message: "No RRN is assigned to this student account."
-                });
-            }
-
-
-            // Student is trying to access another student's RRN
-            if (requestedRRN !== ownRRN) {
-
-                return res.status(403).json({
-                    success: false,
-                    message: "You can access only your own student record."
-                });
-            }
-
-
-            // Student is requesting their own record
-            const student = await Student.findOne({
-                rrnNo: ownRRN
-            });
-
-
-            if (!student) {
-
-                return res.status(404).json({
-                    success: false,
-                    message: "Student record not found."
-                });
-            }
-
-
-            return res.json({
-                success: true,
-                student
-            });
-        }
-
-
-        // =================================================
-        // INVALID ROLE
-        // =================================================
-
-        return res.status(403).json({
-            success: false,
-            message: "Invalid user role."
+        return res.json({
+            success: true,
+            student
         });
 
     } catch (error) {
@@ -212,12 +107,14 @@ router.get("/gender/:gender", async (req, res) => {
 
     try {
 
-        // Students cannot access this API
-        if (req.user.role === "student") {
+        if (
+            req.user.role !== "admin" &&
+            req.user.role !== "faculty"
+        ) {
 
             return res.status(403).json({
                 success: false,
-                message: "Students are not allowed to access gender-based student records."
+                message: "Only admin and faculty can access student records."
             });
         }
 
